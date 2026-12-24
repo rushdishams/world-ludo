@@ -21,7 +21,7 @@ STOPS.forEach(s=>s.kind=kind(s));const RING={good:'#f4c623',bad:'#d8262c',trip:'
 
 // ---------- drawing ----------
 const cv=$('cv'),g=cv.getContext('2d'),M=150;let vw=0,vh=0,dpr=1;
-const cam={x:2300,y:700,k:.8,tx:2300,ty:700,tk:.8,follow:true};let trip=null;
+const cam={x:2300,y:700,k:.8,tx:2300,ty:700,tk:.8,follow:true};let trip=null,frame=null;
 const fitK=()=>Math.min(vw/(MAPW+2*M),vh/(MAPH+2*M)),nearK=()=>Math.max(.62,Math.min(1.05,Math.min(vw/520,vh/430)));
 const size=()=>{const r=cv.getBoundingClientRect();vw=r.width;vh=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=vw*dpr;cv.height=vh*dpr;dirty=true};
 const roSize=new ResizeObserver(size);roSize.observe(cv);
@@ -46,22 +46,25 @@ function draw(){
   for(const [p,a,b,s] of PICTURES)if(see(a,b))pic(p,a,b,s);
   g.lineCap='round';g.strokeStyle='#1f2466';g.lineWidth=9;g.stroke(route);g.strokeStyle='#fff';g.lineWidth=5.5;g.stroke(route);
   STOPS.forEach((s,i)=>{if(!see(s.x,s.y))return;g.beginPath();g.arc(s.x,s.y,20,0,7);g.fillStyle=RING[s.kind];g.fill();g.strokeStyle='#1f2466';g.lineWidth=2;g.stroke();g.beginPath();g.arc(s.x,s.y,14.5,0,7);g.fillStyle='#fff';g.fill();text(i+1,s.x,s.y+1.5,i>98?14:17,'#1f2466')});
-  if(k>.3)STOPS.forEach(s=>{if(see(s.x,s.y))text(s.name,s.x+s.lx,s.y+s.ly+1,21,'#1f2466','#fff',6)});
+  if(frame){const s=STOPS[frame.to-1],z=still?.5:(Math.sin(performance.now()/220)+1)/2;g.beginPath();g.arc(s.x,s.y,30+z*12,0,7);g.strokeStyle='#fff';g.lineWidth=14;g.stroke();g.strokeStyle=frame.c;g.lineWidth=8;g.stroke()}
+  if(k>.24)STOPS.forEach(s=>{if(see(s.x,s.y))text(s.name,s.x+s.lx,s.y+s.ly+1,21,'#1f2466','#fff',6)});
   if(trip){g.setLineDash([4,16]);g.strokeStyle='#fff';g.lineWidth=9;g.beginPath();g.moveTo(...trip.a);g.quadraticCurveTo(...trip.c,...trip.b);g.stroke();g.strokeStyle='#d8262c';g.lineWidth=6;g.stroke();g.setLineDash([])}
   if(S){const cur=S.p[S.t],list=S.p.filter(p=>p!==cur).concat(cur),u=Math.max(1,.32/k);
     for(const p of list){const [a,b]=pos(p),mates=S.p.filter(q=>q.sq===p.sq&&!q.at),o=p.at?0:(mates.indexOf(p)-(mates.length-1)/2)*30*u,X=a+o,Y=b-14-(p.hop||0),r=25*u*(p===cur?1.15:1);
       if(trip&&p.at)pic(trip.v,X,Y-10*u,110*u);
       g.fillStyle='#1f246644';g.beginPath();g.ellipse(a+o,b+2,r*.5,r*.2,0,0,7);g.fill();
       g.fillStyle=p.c;g.strokeStyle='#fff';g.lineWidth=3*u;g.beginPath();g.moveTo(X,Y+14);g.lineTo(X-r*.72,Y-r*1.05);g.arc(X,Y-r*1.7,r,2.45,.69);g.closePath();g.stroke();g.fill();
-      g.beginPath();g.arc(X,Y-r*1.7,r*.8,0,7);g.fillStyle='#fff';g.fill();pic(p.art,X,Y-r*1.7,r*1.35)}}
+      g.beginPath();g.arc(X,Y-r*1.7,r*.8,0,7);g.fillStyle='#fff';g.fill();pic(p.art,X,Y-r*1.7,r*1.35);
+      if(frame&&p===cur&&frame.n){const q=19*u;g.beginPath();g.arc(X+r*1.1,Y-r*2.6,q,0,7);g.fillStyle='#f4c623';g.fill();g.strokeStyle='#1f2466';g.lineWidth=3*u;g.stroke();text(frame.n,X+r*1.1,Y-r*2.6+1.5*u,26*u,'#1f2466')}}}
 }
 let last=0;
 function tick(t){
   const dt=Math.min(50,t-last);last=t;
   if(!S&&!still){const q=(t/2600)%(N-1),i=Math.floor(q),[a,b]=along(i,q-i);cam.tx=a;cam.ty=b-vh*-.18/cam.k;cam.tk=nearK()*.8}
+  else if(S&&cam.follow&&frame){cam.tx=frame.x;cam.ty=frame.y;cam.tk=frame.k}
   else if(S&&cam.follow&&!trip){const [a,b]=pos(S.p[S.t]);cam.tx=a;cam.ty=b-(!$('card').hidden||!$('ask').hidden?-Math.min(150,vh*.28)/nearK():30);cam.tk=nearK()}
   const f=still?1:1-Math.exp(-dt/(S?170:900));let m=0;for(const [a,b] of [['x','tx'],['y','ty'],['k','tk']]){const d=cam[b]-cam[a];if(Math.abs(d)>(a==='k'?.0005:.2)){cam[a]+=d*f;m=1}}
-  if(m||dirty||trip){dirty=false;if(vw)draw()}
+  if(m||dirty||trip||frame){dirty=false;if(vw)draw()}
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);if(document.fonts)document.fonts.load('700 20px "Baloo 2"').then(()=>dirty=true,()=>{});
@@ -148,10 +151,18 @@ async function card(s,p,i,blocked){const c=STOPS[i-1],q=s.quick;
 
 // ---------- rules engine ----------
 const stamp=(p,i)=>{if(!p.seen.includes(i))p.seen.push(i)};
-async function walk(s,p,n){const d=Math.sign(n);for(let k=0;k<Math.abs(n);k++){if(d>0&&p.sq>=N||d<0&&p.sq<=1)break;const i=d>0?p.sq-1:p.sq-2;await anim(s,Math.abs(n)>8?120:290,t=>{p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*26});p.sq+=d;p.at=null;p.hop=0;sfx.step();hud()}}
+// Slow enough for young children: zoom out to show the whole move, ring the landing stop, then count every hop
+const HOP=750,REST=350,LOOK=1300;
+async function walk(s,p,n){const d=Math.sign(n),from=p.sq,to=Math.max(1,Math.min(N,from+n)),len=Math.abs(to-from);if(!len)return;
+  const part=STOPS.slice(Math.min(from,to)-1,Math.max(from,to)),xs=part.map(q=>q.x),ys=part.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  frame={to,c:p.c,n:0,x:(x0+x1)/2,y:(y0+y1)/2-35,k:Math.max(fitK(),Math.min(nearK(),vw/(x1-x0+190),vh/(y1-y0+260)))};
+  say(`${p.name} hops ${d<0?'back ':''}${len} ${len===1?'stop':'stops'}`,`From ${nm(from)} to ${nm(to)}`);
+  try{await sl(s,LOOK);
+    for(let k=1;k<=len;k++){const i=d>0?p.sq-1:p.sq-2;await anim(s,HOP,t=>{t=t*t*(3-2*t);p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*30});p.sq+=d;p.at=null;p.hop=0;frame.n=k;sfx.step();hud();$('sub').textContent=`${k}: ${nm(p.sq)}`;await sl(s,REST)}
+    await sl(s,500)}finally{if(s===S)frame=null;dirty=true}}
 async function fly(s,p,to,v){const a=STOPS[p.sq-1],b=STOPS[to-1],A=[a.x,a.y],B=[b.x,b.y],d=Math.hypot(A[0]-B[0],A[1]-B[1]);trip={a:A,b:B,c:[(A[0]+B[0])/2,Math.max(30,(A[1]+B[1])/2-d*.28)],v};p.at=A;
   cam.tx=(A[0]+B[0])/2;cam.ty=(A[1]+B[1])/2-d*.07;cam.tk=Math.min(nearK(),Math.max(fitK(),Math.min(vw/(Math.abs(A[0]-B[0])+260),vh/(Math.abs(A[1]-B[1])+d*.2+320))));sfx.trip();
-  try{await sl(s,700);await anim(s,2600,t=>{t=t*t*(3-2*t);const u=1-t;p.at=[0,1].map(i=>u*u*A[i]+2*u*t*trip.c[i]+t*t*B[i])});p.sq=to;await sl(s,500)}finally{trip=null;p.at=null;dirty=true}hud()}
+  try{await sl(s,700);await anim(s,3600,t=>{t=t*t*(3-2*t);const u=1-t;p.at=[0,1].map(i=>u*u*A[i]+2*u*t*trip.c[i]+t*t*B[i])});p.sq=to;await sl(s,500)}finally{trip=null;p.at=null;dirty=true}hud()}
 async function land(s,p){const i=p.sq,c=STOPS[i-1],e=c.ev[0],v=+c.ev.slice(1);stamp(p,i);if(!e)return false;
   const block=c.kind==='bad'&&p.shield;await card(s,p,i,block);if(s!==S)throw STOP;
   if(block){p.shield=0;hud();return false}
@@ -197,7 +208,7 @@ async function turn(s,p){
     if(w){w.turns++;if(ok)w.left--;if(w.left<1){p.wait=null;toast(`${p.name} is free! Go again`);again=true}else if(s.quick&&w.turns>=QUICKWAIT){p.wait=null;toast('You waited long enough. Free next turn!')}else if(ok)toast('One more to go!');await sl(s,1300);continue}
     const n=ok?LEVELS[v][1]:1;toast(`${p.name} moves ${n}`);await walk(s,p,n);again=await land(s,p);if(again&&!p.done){toast('Take another turn!');await sl(s,600)}}
 }
-async function play(s){$('start').hidden=true;$('card').hidden=true;$('ask').hidden=true;$('info').hidden=true;iDone=null;$('pick').innerHTML='';$('pay').hidden=true;trip=null;s.p.forEach(p=>{p.at=null;p.hop=0});S=s;$('bNew').textContent=Online.on?(Online.host?'End game':'Leave'):'New game';netBar();hud();cam.follow=true;viewLabel();
+async function play(s){$('start').hidden=true;$('card').hidden=true;$('ask').hidden=true;$('info').hidden=true;iDone=null;$('pick').innerHTML='';$('pay').hidden=true;trip=frame=null;s.p.forEach(p=>{p.at=null;p.hop=0});S=s;$('bNew').textContent=Online.on?(Online.host?'End game':'Leave'):'New game';netBar();hud();cam.follow=true;viewLabel();
   try{for(;;){const p=s.p[s.t];if(!p.done){hud();save();await turn(s,p);await sl(s,350);s.turns++;
         if(p.done){const left=s.p.filter(q=>!q.done).length;if(!left)s.over=1;save();const more=await finish(s,p,left);if(s!==S)throw STOP;if(!more||!left)return Online.on?(Online.host?Online.toLobby():0):home();}}
       s.t=(s.t+1)%s.p.length}}catch(e){if(e!==STOP)throw e}}
@@ -215,7 +226,7 @@ let who=[1,2,0,0];const LAB=['Not playing','Player','Computer'];
 $('setup').innerHTML=HEROES.map((h,i)=>`<div class="pl" style="--c:${h[2]}"><img src="${url[h[1]]}" alt=""><input id="n${i}" maxlength="12" value="${h[0]}" aria-label="Name of player ${i+1}" autocomplete="off"><button id="w${i}"></button></div>`).join('');
 const showWho=()=>who.forEach((v,i)=>{const b=$('w'+i);b.textContent=LAB[v];b.className=['off','me',''][v];b.setAttribute('aria-label',`Player ${i+1}: ${LAB[v]}. Tap to change`);$('goBtn').disabled=false});
 HEROES.forEach((_,i)=>$('w'+i).onclick=()=>{who[i]=(who[i]+1)%3;showWho()});showWho();
-const home=()=>{S=null;$('info').hidden=true;iDone=null;$('iGo').hidden=false;netBar();lobby();$('bNew').textContent='New game';$('resume').hidden=!Online.saved()||Online.on;$('start').hidden=false;$('card').hidden=true;$('ask').hidden=true;$('cont').hidden=!read();$('toast').hidden=true;$('start').scrollTop=0};
+const home=()=>{S=null;trip=frame=null;$('info').hidden=true;iDone=null;$('iGo').hidden=false;netBar();lobby();$('bNew').textContent='New game';$('resume').hidden=!Online.saved()||Online.on;$('start').hidden=false;$('card').hidden=true;$('ask').hidden=true;$('cont').hidden=!read();$('toast').hidden=true;$('start').scrollTop=0};
 const wake=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 const make=()=>{const quick=$('mQuick').checked,p=HEROES.map((h,i)=>({name:$('n'+i).value.trim()||h[0],art:h[1],c:h[2],cpu:who[i]===2,on:who[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);return {p,t:0,turns:0,quick,quiz:$('quizOn').checked}};
 $('goBtn').onclick=()=>{if(!who.some(Boolean))who[0]=1,showWho();wake();play(make())};
@@ -239,7 +250,7 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=5#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=6#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
 $('oStart').onclick=()=>{wake();const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
