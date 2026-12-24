@@ -3,7 +3,8 @@
 // Every device runs the same rules. Only decisions are sent, numbered 0, 1, 2... in a log the host keeps.
 // Several relays are used at once: copies are ignored, and anything lost is asked for again.
 const Online=(()=>{
-const RELAYS=window.RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+// Port 443 comes first because it is open almost everywhere. An entry may be [address, options].
+const RELAYS=window.RELAYS||['wss://mqtt.eclipseprojects.io:443/mqtt',['wss://public.cloud.shiftr.io:443',{username:'public',password:'public'}],'wss://test.mosquitto.org:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const ROOM='world-ludo-room',LIVE='world-ludo-live',BEAT=4000,AWAY=15000,BOTAFTER=8000,SLOW=120000;
 const WORDS=['TIGER','PANDA','LION','CAMEL','ZEBRA','KOALA','OTTER','EAGLE','WHALE','LLAMA','HIPPO','GECKO','ROBIN','BISON','MOOSE','SEAL','CRANE','TURTLE','RABBIT','DOLPHIN'];
 const o={on:false,host:false,code:'',seats:[null,null,null,null],quick:true,playing:false,round:0,mySeat:-1,status:'',
@@ -26,9 +27,9 @@ async function keys(code){const e=new TextEncoder(),b=await crypto.subtle.import
   const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('world-ludo-v2'),iterations:150000},b,384));
   key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);topic='wldo2/'+[...bits.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const up=()=>relays.filter(r=>r.connected);
-function connect(){hangUp();const my=session;relays=RELAYS.map(u=>{const r=mqtt.connect(u,{clientId:'wldo-'+rnd(12),clean:true,keepalive:25,reconnectPeriod:2500,connectTimeout:9000,queueQoSZero:false});
+function connect(){hangUp();const my=session;relays=RELAYS.map(x=>{const [u,more]=Array.isArray(x)?x:[x,{}],r=mqtt.connect(u,{...more,clientId:'wldo-'+rnd(12),clean:true,keepalive:25,reconnectPeriod:2500,connectTimeout:9000,queueQoSZero:false});
   r.on('connect',()=>{r.subscribe([topic+'/'+(o.host?'h':'c'),topic+'/r'],()=>{if(my!==session)return;if(o.host)room(true);else hello()})});
-  r.on('message',(t,p,pk)=>{if(my===session&&p.length)take(new Uint8Array(p),t.endsWith('/r'))});r.on('error',()=>{});return r});openedAt=Date.now()}
+  r.on('message',(t,p,pk)=>{if(my===session&&p.length)take(new Uint8Array(p),t.endsWith('/r'))});r.on('error',()=>{});r.where=u;return r});openedAt=Date.now()}
 const hangUp=()=>{relays.forEach(r=>{try{r.end(true)}catch(e){}});relays=[]};
 function post(m,to='',keep=false){const K=key,T=topic,Rs=relays,ch=keep?'r':o.host?'c':'h',box=JSON.stringify({i:rnd(12),f:me,to,m});chain=chain.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(box))),d=new Uint8Array(12+c.length);d.set(iv);d.set(c,12);
     Rs.forEach(r=>{if(r.connected)r.publish(T+'/'+ch,d,{retain:keep})})}).catch(()=>{})}
@@ -117,4 +118,5 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pageshow',e=>{if(e.persisted)back()});addEventListener('online',back);
 // after a reload in the same tab, go straight back in
 o.again=()=>{const v=ses.get(LIVE);if(v==='host'&&o.saved()){o.resume();return true}if(tidy(v)){o.join(v);return true}return false};
+o.links=()=>[up().length,relays.length];o.relays=()=>relays.map(r=>[r.where,r.connected]);
 o.tidy=tidy;return o})();

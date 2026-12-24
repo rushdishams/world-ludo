@@ -231,7 +231,8 @@ function lobby(){const inRoom=Online.on&&!!Online.code&&Online.seats.some(Boolea
     const btns=!s?`<button data-a="sit" data-i="${i}">Sit here</button>`+(H?`<button data-a="cpu" data-i="${i}">Add computer</button>`:''):H&&!me?`<button data-a="${s.kind==='cpu'?'cpu':'kick'}" data-i="${i}">Remove</button>`:'';
     return `<div class="seat" style="--c:${h[2]}"><img src="${url[h[1]]}" alt=""><div><b>${h[0]}</b><span>${what}</span></div><div>${btns}</div></div>`}).join('');
   $('oQuick').checked=Online.quick;$('oClassic').checked=!Online.quick;$('oQuick').disabled=$('oClassic').disabled=!Online.host;
-  const n=Online.seats.filter(Boolean).length;$('oStart').hidden=!Online.host;$('oStart').disabled=n<2;$('oStart').textContent=n<2?'Waiting for one more player':'Start the tour';$('oHold').hidden=Online.host}
+  const n=Online.seats.filter(Boolean).length;$('oStart').hidden=!Online.host;$('oStart').disabled=n<2;$('oStart').textContent=n<2?'Waiting for one more player':'Start the tour';$('oHold').hidden=Online.host;linkInfo()}
+const linkInfo=()=>{const [n,all]=Online.links(),t=Online.on?`Connected through ${n} of ${all} relays`:'';if($('oLinks').textContent!==t)$('oLinks').textContent=t;$('oLinks').title=Online.relays().map(([u,c])=>(c?'on ':'off ')+u.split('/')[2]).join(', ')};setInterval(()=>{if(!S&&Online.on)linkInfo()},1000);
 $('tOne').onclick=()=>{tab='one';note();lobby()};$('tMany').onclick=()=>{tab='many';lobby()};
 $('oMake').onclick=async()=>{wake();note();$('oMake').disabled=true;$('oMake').textContent='Making your game...';try{await Online.create()}catch(e){note(e.message)}$('oMake').disabled=false;$('oMake').textContent='Create a game';lobby()};
 $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode').value);lobby()};
