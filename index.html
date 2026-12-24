@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>World Ludo</title>
+<meta name="description" content="A quiz board game for kids. Answer geography questions to travel 109 stops around the world, on one device or many.">
+<meta name="theme-color" content="#1f2466">
+<link rel="icon" href="icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<style>
+/* Palette taken from the printed board: sea, country inks, red frame, navy lettering. One look in both themes. */
+:root{color-scheme:light;--sea:#7fc4e3;--navy:#1f2466;--red:#b8322a;--gold:#f4c623;--green:#1c8748;--paper:#fffdf4;--mint:#c4ead0;--rose:#ffd9d2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--navy);font:600 16px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:14px;min-height:44px;padding:6px 14px;background:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--red);color:#fff;font-weight:800;font-size:20px;min-height:54px;width:100%;box-shadow:0 4px 0 #7d1d18}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #7d1d18}
+h1,h2,p{margin:0}h2{font-size:26px;line-height:1.05;font-weight:800}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#players{display:flex;gap:6px;background:var(--navy);padding:calc(6px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px));border-bottom:5px solid var(--red);justify-content:center}
+#players button{flex:1 1 0;max-width:230px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 6px;align-items:center;text-align:left;padding:4px 8px 4px 4px;background:#363c86;color:#fff;border-radius:12px;line-height:1.15}
+#players button.on{background:var(--paper);color:var(--navy)}
+#players img{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);background:#fff;grid-row:span 2;padding:2px}
+#players b,#players span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:16px;padding:8px 18px;font-size:18px;font-weight:700;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+#net{position:absolute;left:8px;bottom:8px;background:#fffdf4e6;border-radius:10px;padding:3px 10px;font-size:14px}#net.warn{background:var(--gold);font-size:16px}
+#dock{background:var(--paper);border-top:5px solid var(--red);padding:10px max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+#dock>div{max-width:620px;margin:auto}
+#main{display:grid}
+#say{font-size:20px;font-weight:800;line-height:1.15}#sub{font-size:15px;line-height:1.25;margin-top:2px}
+#pay{background:var(--gold);margin-top:6px;font-weight:700}
+#pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;min-height:64px;margin-top:8px}#pick button{min-height:64px;line-height:1.1;box-shadow:0 4px 0 #1f246655}#pick button:active{transform:translateY(3px);box-shadow:none}#pick b{display:block;font-size:20px;font-weight:800}#pick span{font-size:16px}
+.lv1{background:#bfe8c9}.lv2{background:var(--gold)}.lv3{background:var(--red);color:#fff}
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+#tools button{background:#dff0f8;font-size:15px;padding:4px 2px;white-space:nowrap}
+.sheet{position:fixed;inset:0;display:grid;place-items:end center;background:rgba(20,26,80,.35);z-index:5;overflow:auto}
+.box{background:var(--paper);width:min(100%,560px);max-height:100%;overflow:auto;border:5px solid var(--red);border-bottom-width:0;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(60px)}}
+@media(min-width:700px){.sheet{place-items:center}.box{border-bottom-width:5px;border-radius:26px}#card{place-items:end center;padding-bottom:20px}}
+#players u{text-decoration:none}@media(max-width:560px){#players button:nth-child(3),#players button:has(~button:nth-child(3)),#players button:nth-child(4){grid-template-columns:28px minmax(0,1fr);gap:0 4px;padding:4px}#players button:nth-child(3) img,#players button:has(~button:nth-child(3)) img,#players button:nth-child(4) img{width:28px;height:28px;border-width:2px}#players:has(button:nth-child(3)) :is(b,span){font-size:13px;letter-spacing:-.2px}#players:has(button:nth-child(3)) u{display:none}}
+#players i{display:inline-block;width:15px;height:15px;vertical-align:-2px;background:var(--gold);border:2px solid #c98a12;border-radius:50%;margin-left:5px}
+</style>
+<div id="app"><div id="players" aria-label="Players"></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="Illustrated world map with 109 numbered stops. Drag to look around, tap a stop to read about it."></canvas><div id="toast" role="status" hidden></div><div id="net" hidden></div></div>
+<div id="dock"><div><div id="main"><div aria-live="polite"><p id="say">Ready to travel?</p><p id="sub"></p><button id="pay" hidden></button></div><div id="pick"></div></div>
+<div id="tools"><button id="bView">Full map</button><button id="bRules">Rules</button><button id="bSound">Sound on</button><button id="bNew">New game</button></div></div></div></div>
+
+<style>
+#card{background:none;pointer-events:none}#card .box{pointer-events:auto;box-shadow:0 -10px 40px rgba(20,26,80,.35)}
+#cTop{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center}
+#cPic{width:104px;height:104px;background:var(--sea);border-radius:20px;padding:8px}
+#cWhere{display:flex;align-items:center;gap:8px;font-size:15px}#cWhere img{width:32px;height:24px;border-radius:3px;box-shadow:0 0 0 1px #0003}
+#cOld{font-size:15px;opacity:.8}#cText{font-size:18px;margin:12px 0}
+#cOut{border-radius:14px;padding:8px 14px;font-size:18px;font-weight:800;background:var(--mint);margin-bottom:12px}#cOut.bad{background:var(--rose)}#cOut.trip{background:#cfe6fa}
+#quiz{border-top:2px dashed #b9c4da;padding:10px 0 12px}#quiz div{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:8px}
+#quiz button{background:#dff0f8;line-height:1.15}#quiz button.ok{background:var(--green);color:#fff}#quiz button.no{background:var(--rose)}
+</style>
+<div class="sheet" id="card" hidden><div class="box" role="dialog" aria-labelledby="cName"><div id="cTop"><img id="cPic" alt=""><div><p id="cWhere"></p><h2 id="cName" tabindex="-1"></h2><p id="cOld"></p></div></div><p id="cText"></p><p id="cOut"></p><div id="quiz"><p id="qText"></p><div id="qOpts"></div></div><button class="go" id="cGo">Carry on</button></div></div>
+
+<style>
+#ask .box{display:grid;gap:12px}#aLevel{justify-self:start;border-radius:12px;padding:3px 14px;font-weight:700}#aPic{height:110px;max-width:100%;justify-self:center;object-fit:contain;filter:drop-shadow(0 0 1px #1f2466)}
+#aOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px}#aOpts button{background:#dff0f8;min-height:58px;font-size:18px;font-weight:700;line-height:1.15}#aOpts button.ok{background:var(--green);color:#fff}#aOpts button.no{background:var(--rose)}#aRes{font-size:18px;font-weight:800;min-height:26px}
+</style>
+<div class="sheet" id="ask" hidden><div class="box" role="dialog" aria-labelledby="aQ"><p id="aLevel"></p><img id="aPic" alt="Picture for this question"><h2 id="aQ" tabindex="-1"></h2><div id="aOpts"></div><p id="aRes" aria-live="polite"></p><button class="go" id="aGo" hidden>Let's go</button></div></div>
+
+<style>
+#info .box{display:grid;gap:12px}#info ul{margin:0;padding-left:20px;display:grid;gap:6px;font-weight:500}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:46vh;overflow:auto}
+.stamps span{border:2px dashed var(--navy);border-radius:12px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.15;background:#fff}.stamps img{width:32px;height:32px;display:block;margin:0 auto 3px;object-fit:contain}
+.rank{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:18px;padding:6px 0;border-bottom:2px solid #dfe4ee}.rank img{width:44px;height:44px}
+.bit{position:fixed;top:-20px;width:10px;height:16px;z-index:9;pointer-events:none;animation:fall 3.4s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(900deg)}}
+</style>
+<div class="sheet" id="info" hidden><div class="box" role="dialog" aria-labelledby="iHead"><h2 id="iHead" tabindex="-1"></h2><div id="iBody"></div><button class="go" id="iGo">Close</button><button id="iAlt" hidden></button></div></div>
+
+<style>
+#start{background:linear-gradient(#7fc4e300 15%,#7fc4e3 62%);align-content:end}
+#start h1{font-size:clamp(52px,16vw,92px);line-height:.85;font-weight:800;text-align:center;color:var(--navy);paint-order:stroke;-webkit-text-stroke:12px #fff;text-shadow:0 7px 0 #1f246655}
+#start .in{width:min(100%,560px);display:grid;gap:12px}
+#start .box{display:grid;gap:10px;animation:none}
+.pl{display:grid;grid-template-columns:44px minmax(0,1fr) 116px;gap:8px;align-items:center}.pl img{width:44px;height:44px;border-radius:50%;border:4px solid var(--c);background:#fff;padding:3px}
+.pl input{border:2px solid #b9c4da;border-radius:12px;height:44px;padding:0 12px;width:100%;background:#fff;font-size:17px}.pl button{background:#dff0f8}.pl button.off{background:#eceef3}.pl button.me{background:var(--gold)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts label{background:#dff0f8;border-radius:14px;padding:8px 12px;cursor:pointer;line-height:1.2;font-size:17px}.opts label:has(:checked){background:var(--mint);box-shadow:inset 0 0 0 3px var(--green)}
+.opts input{position:absolute;opacity:0}.opts small{display:block;font-size:14px;font-weight:500}
+#qLab{display:flex;gap:10px;align-items:center;min-height:40px}#quizOn{width:24px;height:24px;accent-color:var(--green);flex:none}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#dff0f8;border-radius:16px;padding:4px}#tabs button{background:none;font-weight:700}#tabs button.on{background:var(--navy);color:#fff}
+.stack{display:grid;gap:10px}#joinForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#joinForm input{border:2px solid #b9c4da;border-radius:14px;height:54px;padding:0 14px;font-size:22px;font-weight:800;text-transform:uppercase;width:100%;background:#fff}#joinForm button{background:var(--gold);font-weight:800;font-size:20px;padding:0 22px}
+.tiny{font-size:14px;font-weight:500}#oNote{background:var(--rose);border-radius:14px;padding:10px 14px}#resume,#oShare{background:var(--gold);font-weight:800}#oLeave,#oCancel{background:#eceef3}
+#codeRow{display:flex;justify-content:space-between;align-items:center;gap:10px}#codeRow span{display:block;font-size:14px;line-height:1}#rCode{font-size:34px;font-weight:800;line-height:1.1}
+.seat{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}.seat img{width:44px;height:44px;border-radius:50%;border:4px solid var(--c);background:#fff;padding:3px}.seat b,.seat span{display:block;line-height:1.15}.seat span{font-size:14px;font-weight:500}.seat button{background:#dff0f8;font-size:14px;padding:4px 10px;margin-left:5px}
+.go:disabled{background:#b9bfd6;box-shadow:none}
+#cont{background:var(--gold);font-weight:800;min-height:50px}
+</style>
+<div class="sheet" id="start"><div class="in"><h1>World<br>Ludo</h1><div class="box"><p>Answer questions to travel 109 stops around the world. First to finish the tour wins!</p>
+<div id="tabs"><button id="tOne">One device</button><button id="tMany">Many devices</button></div>
+<div id="one" class="stack"><button id="cont" hidden>Carry on with your last game</button><div id="setup" style="display:grid;gap:8px"></div>
+<div class="opts"><label><input type="radio" name="mode" id="mQuick" checked>Quick trip<small>Short waits, start right away</small></label><label><input type="radio" name="mode" id="mClassic">Classic board<small>Longer waits, tougher start</small></label></div>
+<label id="qLab"><input type="checkbox" id="quizOn">Extra questions at stops for bonus coins</label><button class="go" id="goBtn">Start the tour</button></div>
+<div id="many" class="stack" hidden><p id="oNote" role="alert" hidden></p>
+<div id="door" class="stack"><button id="resume" hidden>Carry on hosting your last game</button><button class="go" id="oMake">Create a game</button><p>Or join a game with its code:</p><form id="joinForm"><input id="oCode" aria-label="Game code" placeholder="TIGER-427" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"><button>Join</button></form><p class="tiny">The device that creates the game must keep it open. Share codes only with people you know: linked devices can see each other's internet address.</p></div>
+<div id="oWait" hidden><p>Joining the game...</p><button id="oCancel">Cancel</button></div>
+<div id="room" class="stack" hidden><div id="codeRow"><div><span>Game code</span><b id="rCode"></b></div><button id="oShare">Invite players</button></div><div id="seats" class="stack"></div>
+<div class="opts"><label><input type="radio" name="omode" id="oQuick" checked>Quick trip<small>Short waits, start right away</small></label><label><input type="radio" name="omode" id="oClassic">Classic board<small>Longer waits, tougher start</small></label></div>
+<button class="go" id="oStart">Start the tour</button><p id="oHold">Waiting for the host to start...</p><button id="oLeave">Leave</button></div></div></div></div></div>
+
+<script src="peerjs.min.js"></script><script src="online.js"></script><script src="stops.js"></script><script src="questions.js"></script><script src="map.js"></script><script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>
