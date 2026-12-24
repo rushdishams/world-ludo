@@ -3,7 +3,7 @@ const QUESTIONS=`1|Which animal carries its baby in a pouch?|Kangaroo|Lion;Eleph
 1|Which animal is black and white and eats bamboo?|Giant panda|Tiger;Llama;Fox|panda
 1|What do we call a house made of snow blocks?|Igloo|Castle;Tent;Hut|igloo
 1|Which bird cannot fly but swims very well?|Penguin|Eagle;Parrot;Owl|penguin
-1|How many continents are there?|7|3;5;10
+1|How many continents do most English-language maps show?|7|3;10;12
 1|What colour is most of the Earth when seen from space?|Blue|Red;Purple;Orange
 1|What shape is the Earth?|Like a ball|Like a box;Like a pyramid;Like a plate
 1|What covers most of the Earth?|Water|Sand;Grass;Ice
@@ -34,7 +34,7 @@ const QUESTIONS=`1|Which animal carries its baby in a pouch?|Kangaroo|Lion;Eleph
 1|Where do wild lions mostly live?|Africa|Europe;Australia;Antarctica|lion
 1|What is the national animal of Bangladesh?|Bengal tiger|Penguin;Camel;Llama|tiger
 1|Which is bigger?|An ocean|A lake;A pond;A puddle
-1|What do we call the top of the world?|North Pole|Equator;South Pole;Red Sea
+1|What is the most northern place on Earth?|North Pole|Equator;South Pole;Red Sea
 1|What is in a desert oasis that travellers need most?|Water|Snow;Gold;Books
 2|Which is the largest continent?|Asia|Africa;Europe;Australia
 2|Which is the smallest continent?|Australia|Europe;Asia;Africa
@@ -64,15 +64,15 @@ const QUESTIONS=`1|Which animal carries its baby in a pouch?|Kangaroo|Lion;Eleph
 2|In which country is the ancient city of Petra?|Jordan|Iraq;Turkey;Greece
 2|In which country is Machu Picchu?|Peru|Mexico;Spain;Nepal|llama
 2|In which country is Mount Fuji?|Japan|China;Nepal;Italy
-2|Which country gave the world the Olympic Games?|Greece|Germany;Japan;Brazil
+2|In which country did the Olympic Games begin?|Greece|Germany;Japan;Brazil
 2|Which country has a maple leaf on its flag?|Canada|Japan;Sweden;Cuba
 2|Which ocean is between Africa and Australia?|Indian Ocean|Atlantic Ocean;Arctic Ocean;Southern Sea
 2|Which ocean is between Europe and North America?|Atlantic Ocean|Pacific Ocean;Indian Ocean;Red Sea
 2|Penguins live in the wild mostly in which half of the world?|Southern half|Northern half;Only the Arctic;Only Europe|penguin
 2|Where does the llama come from?|South America|Europe;Australia;Asia|llama
-2|Which country makes the most tea?|China|France;Canada;Egypt|teapot
+2|Which country grows the most tea?|China|France;Canada;Egypt|teapot
 2|Which sport is the FIFA World Cup for?|Football (soccer)|Cricket;Tennis;Hockey|soccer-ball
-2|Which country do reindeer herders called Sami live in?|Norway|Kenya;India;Peru|deer
+2|In which of these countries do the Sami people herd reindeer?|Norway|Kenya;India;Peru|deer
 3|What is the deepest lake in the world?|Lake Baikal|Lake Victoria;Lake Superior;Dead Sea
 3|Which is the largest island in the world?|Greenland|Madagascar;Borneo;Iceland
 3|What is the tallest waterfall on land?|Angel Falls|Niagara Falls;Victoria Falls;Iguazu Falls
@@ -91,7 +91,7 @@ const QUESTIONS=`1|Which animal carries its baby in a pouch?|Kangaroo|Lion;Eleph
 3|What was the old name of Iran?|Persia|Siam;Ceylon;Burma
 3|What was the old name of Thailand?|Siam|Burma;Persia;Ceylon
 3|Which African country has more pyramids than Egypt?|Sudan|Ghana;Kenya;Morocco|sudanpyr
-3|In which country was coffee first discovered?|Ethiopia|Brazil;Italy;France|hot-beverage
+3|Which country did coffee plants first come from?|Ethiopia|Brazil;Italy;France|hot-beverage
 3|The ancient city of Babylon was in which modern country?|Iraq|Greece;Egypt;India|gardens
 3|Which city was once called Leningrad?|Saint Petersburg|Moscow;Berlin;Kyiv
 3|Which desert covers much of southern Mongolia?|Gobi|Sahara;Kalahari;Atacama
