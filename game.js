@@ -239,11 +239,11 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=4#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
 $('oStart').onclick=()=>{wake();const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
 const invited=Online.tidy(location.hash);if(invited){tab='many';$('oCode').value=invited}
-home();if(Online.again())tab='many',lobby();else if(invited){Online.join(invited);history.replaceState(null,'',location.pathname);lobby()}
+home();if(Online.again())tab='many',lobby();else if(invited){Online.join(invited);history.replaceState(null,'',location.pathname+location.search);lobby()}
 window.worldLudo={state:()=>S,async test(quick,n=2){FAST=true;who=[2,2,2,2].map((v,i)=>i<n?v:0);(quick?$('mQuick'):$('mClassic')).checked=true;const s=make();await play(s);FAST=false;return {turns:s.turns,coins:s.p.map(p=>p.coins),seen:s.p.map(p=>p.seen.length),won:s.p.some(p=>p.done)}}};
 }
