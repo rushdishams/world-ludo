@@ -9,9 +9,9 @@ Inspired by a printed Bangla world-travel ludo board. The map and artwork here a
 - **One device:** 2 to 4 players take turns, and any of them can be the computer.
 - **Many devices:** one player taps *Create a game* and shares the code. The others enter it and join. No accounts needed.
 
-The host must keep the game open. If the host reloads the page, they can carry on hosting the same game. If a player leaves, the computer plays for them until they return with the same code.
+The host must keep the game open. If the host switches apps or reloads, everyone waits and then carries on. If a player leaves, the computer plays for them until they return.
 
-Share codes only with people you know: linked devices can see each other's internet address. Some school, office and mobile networks block direct links.
+Moves travel through free public MQTT relays, so players can be on different networks. Messages are scrambled with a key made from the game code and contain animal names only, never personal details. The relays are shared test services without any promise of uptime, so the game uses three at once. Share codes only with people you know.
 
 ## Files
 
@@ -31,4 +31,4 @@ There is no build step. To run it locally, serve the folder with any web server,
 - Pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT), plus drawings made for this game
 - Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT)
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com/) (public domain)
-- Device linking: [PeerJS](https://peerjs.com) (MIT)
+- Device linking: [MQTT.js](https://github.com/mqttjs/MQTT.js) (MIT), with public relays by EMQX, HiveMQ and Eclipse Mosquitto

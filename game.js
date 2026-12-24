@@ -225,9 +225,9 @@ $('cont').onclick=()=>{const s=read();if(s){s.p.forEach(p=>{p.at=null;p.hop=0});
 let tab='one';const note=t=>{$('oNote').textContent=t||'';$('oNote').hidden=!t};
 function netBar(){const b=$('net');b.hidden=!Online.on||!S;b.textContent=Online.status||`Game ${Online.code}`;b.className=Online.status?'warn':''}
 function lobby(){const inRoom=Online.on&&!!Online.code&&Online.seats.some(Boolean);
-  $('tOne').className=tab==='one'?'on':'';$('tMany').className=tab==='many'?'on':'';$('tabs').hidden=Online.on;$('one').hidden=tab!=='one';$('many').hidden=tab!=='many';$('door').hidden=Online.on;$('room').hidden=!inRoom;$('oWait').hidden=!Online.on||inRoom;
+  $('tOne').className=tab==='one'?'on':'';$('tMany').className=tab==='many'?'on':'';$('tabs').hidden=Online.on;$('one').hidden=tab!=='one';$('many').hidden=tab!=='many';$('door').hidden=Online.on;$('room').hidden=!inRoom;$('oWait').hidden=!Online.on||inRoom;$('oLook').textContent=(Online.code?Online.code+': ':'')+(Online.status||'Joining...');$('oBack').hidden=!Online.host;
   if(!inRoom)return;$('rCode').textContent=Online.code;
-  $('seats').innerHTML=HEROES.map((h,i)=>{const s=Online.seats[i],me=i===Online.mySeat,H=Online.host;const what=me?'You':!s?'Free seat':s.kind==='cpu'?'Computer':'Player ready';
+  $('seats').innerHTML=HEROES.map((h,i)=>{const s=Online.seats[i],me=i===Online.mySeat,H=Online.host;const what=me?'You':!s?'Free seat':s.kind==='cpu'?'Computer':s.away?'Away, can come back':'Player ready';
     const btns=!s?`<button data-a="sit" data-i="${i}">Sit here</button>`+(H?`<button data-a="cpu" data-i="${i}">Add computer</button>`:''):H&&!me?`<button data-a="${s.kind==='cpu'?'cpu':'kick'}" data-i="${i}">Remove</button>`:'';
     return `<div class="seat" style="--c:${h[2]}"><img src="${url[h[1]]}" alt=""><div><b>${h[0]}</b><span>${what}</span></div><div>${btns}</div></div>`}).join('');
   $('oQuick').checked=Online.quick;$('oClassic').checked=!Online.quick;$('oQuick').disabled=$('oClassic').disabled=!Online.host;
@@ -243,6 +243,6 @@ $('oStart').onclick=()=>{wake();const quick=Online.quick,p=HEROES.map((h,i)=>({n
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
 const invited=Online.tidy(location.hash);if(invited){tab='many';$('oCode').value=invited}
-home();
+home();if(Online.again())tab='many',lobby();else if(invited){Online.join(invited);history.replaceState(null,'',location.pathname);lobby()}
 window.worldLudo={state:()=>S,async test(quick,n=2){FAST=true;who=[2,2,2,2].map((v,i)=>i<n?v:0);(quick?$('mQuick'):$('mClassic')).checked=true;const s=make();await play(s);FAST=false;return {turns:s.turns,coins:s.p.map(p=>p.coins),seen:s.p.map(p=>p.seen.length),won:s.p.some(p=>p.done)}}};
 }
