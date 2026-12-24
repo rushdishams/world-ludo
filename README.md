@@ -13,6 +13,10 @@ The host must keep the game open. If the host switches apps or reloads, everyone
 
 Moves travel through free public MQTT relays, so players can be on different networks. Messages are scrambled with a key made from the game code and contain animal names only, never personal details. The relays are shared test services without any promise of uptime, so the game uses several at once. Share codes only with people you know.
 
+## Visitor count
+
+Visits and started games are counted with [GoatCounter](https://www.goatcounter.com). The game sends only a page or event name: no player names, game codes or cookies. If you copy this project, change or remove `count.js`.
+
 ## Files
 
 | File | What it holds |
@@ -20,6 +24,7 @@ Moves travel through free public MQTT relays, so players can be on different net
 | `index.html` | Page and styles |
 | `game.js` | Map drawing, rules and screens |
 | `online.js` | Linking devices |
+| `count.js` | Anonymous visitor count |
 | `stops.js` | The 109 stops, their stories, rewards and setbacks |
 | `questions.js` | Quiz questions |
 | `map.js`, `art.js` | Country shapes, pictures and flags |

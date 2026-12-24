@@ -229,7 +229,7 @@ HEROES.forEach((_,i)=>$('w'+i).onclick=()=>{who[i]=(who[i]+1)%3;showWho()});show
 const home=()=>{S=null;trip=frame=null;$('info').hidden=true;iDone=null;$('iGo').hidden=false;netBar();lobby();$('bNew').textContent='New game';$('resume').hidden=!Online.saved()||Online.on;$('start').hidden=false;$('card').hidden=true;$('ask').hidden=true;$('cont').hidden=!read();$('toast').hidden=true;$('start').scrollTop=0};
 const wake=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 const make=()=>{const quick=$('mQuick').checked,p=HEROES.map((h,i)=>({name:$('n'+i).value.trim()||h[0],art:h[1],c:h[2],cpu:who[i]===2,on:who[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);return {p,t:0,turns:0,quick,quiz:$('quizOn').checked}};
-$('goBtn').onclick=()=>{if(!who.some(Boolean))who[0]=1,showWho();wake();play(make())};
+$('goBtn').onclick=()=>{if(!who.some(Boolean))who[0]=1,showWho();wake();tally('started-on-one-device',true);play(make())};
 $('cont').onclick=()=>{const s=read();if(s){s.p.forEach(p=>{p.at=null;p.hop=0});wake();play(s)}};
 
 // ---------- playing on many devices ----------
@@ -250,8 +250,8 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=6#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
-$('oStart').onclick=()=>{wake();const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,quiz:false,used:[]})};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=7#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oStart').onclick=()=>{wake();tally('started-on-many-devices',true);const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
 const invited=Online.tidy(location.hash);if(invited){tab='many';$('oCode').value=invited}
