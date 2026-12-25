@@ -154,13 +154,13 @@ async function card(s,p,i,blocked){const c=STOPS[i-1],q=s.quick;
 // ---------- rules engine ----------
 const stamp=(p,i)=>{if(!p.seen.includes(i))p.seen.push(i)};
 // Slow enough for young children: zoom out to show the whole move, ring the landing stop, then count every hop
-const HOP=750,REST=350,LOOK=1300;
+const HOP=420,REST=180,LOOK=1300;
 async function walk(s,p,n){const d=Math.sign(n),from=p.sq,to=Math.max(1,Math.min(N,from+n)),len=Math.abs(to-from);if(!len)return;
   const part=STOPS.slice(Math.min(from,to)-1,Math.max(from,to)),xs=part.map(q=>q.x),ys=part.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   frame={to,c:p.c,n:0,x:(x0+x1)/2,y:(y0+y1)/2-35,k:Math.max(fitK(),Math.min(nearK(),vw/(x1-x0+190),vh/(y1-y0+260)))};
   say(`${p.name} hops ${d<0?'back ':''}${len} ${len===1?'stop':'stops'}`,`From ${nm(from)} to ${nm(to)}`);
   try{await sl(s,LOOK);
-    for(let k=1;k<=len;k++){const i=d>0?p.sq-1:p.sq-2;await anim(s,len>5?550:HOP,t=>{t=t*t*(3-2*t);p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*30});p.sq+=d;p.at=null;p.hop=0;frame.n=k;sfx.step();hud();$('sub').textContent=`${k}: ${nm(p.sq)}`;await sl(s,len>5?250:REST)}
+    for(let k=1;k<=len;k++){const i=d>0?p.sq-1:p.sq-2;await anim(s,HOP,t=>{t=t*t*(3-2*t);p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*30});p.sq+=d;p.at=null;p.hop=0;frame.n=k;sfx.step();hud();$('sub').textContent=`${k}: ${nm(p.sq)}`;await sl(s,REST)}
     await sl(s,500)}finally{if(s===S)frame=null;dirty=true}}
 async function fly(s,p,to,v){const a=STOPS[p.sq-1],b=STOPS[to-1],A=[a.x,a.y],B=[b.x,b.y],d=Math.hypot(A[0]-B[0],A[1]-B[1]);trip={a:A,b:B,c:[(A[0]+B[0])/2,Math.max(30,(A[1]+B[1])/2-d*.28)],v};p.at=A;
   cam.tx=(A[0]+B[0])/2;cam.ty=(A[1]+B[1])/2-d*.07;cam.tk=Math.min(nearK(),Math.max(fitK(),Math.min(vw/(Math.abs(A[0]-B[0])+260),vh/(Math.abs(A[1]-B[1])+d*.2+320))));sfx.trip();
@@ -261,7 +261,7 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=8#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=9#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
 $('oStart').onclick=()=>{wake();tally('started-on-many-devices',true);const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,secs:Online.secs,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
