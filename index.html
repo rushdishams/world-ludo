@@ -66,9 +66,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 
 <style>
 #ask .box{display:grid;gap:12px}#aLevel{justify-self:start;border-radius:12px;padding:3px 14px;font-weight:700}#aPic{height:110px;max-width:100%;justify-self:center;object-fit:contain;filter:drop-shadow(0 0 1px #1f2466)}
+#aTime{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center}#aSec{font-size:28px;line-height:1;text-align:center}#aTime div{height:16px;background:#dfe4ee;border-radius:8px;overflow:hidden}#aBar{display:block;height:100%;background:var(--green);border-radius:8px}#aTime.low #aBar{background:var(--red)}#aTime.low #aSec{color:var(--red)}
 #aOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px}#aOpts button{background:#dff0f8;min-height:58px;font-size:18px;font-weight:700;line-height:1.15}#aOpts button.ok{background:var(--green);color:#fff}#aOpts button.no{background:var(--rose)}#aRes{font-size:18px;font-weight:800;min-height:26px}
 </style>
-<div class="sheet" id="ask" hidden><div class="box" role="dialog" aria-labelledby="aQ"><p id="aLevel"></p><img id="aPic" alt="Picture for this question"><h2 id="aQ" tabindex="-1"></h2><div id="aOpts"></div><p id="aRes" aria-live="polite"></p><button class="go" id="aGo" hidden>Let's go</button></div></div>
+<div class="sheet" id="ask" hidden><div class="box" role="dialog" aria-labelledby="aQ"><p id="aLevel"></p><img id="aPic" alt="Picture for this question"><h2 id="aQ" tabindex="-1"></h2><div id="aTime" aria-hidden="true"><b id="aSec"></b><div><i id="aBar"></i></div></div><div id="aOpts"></div><p id="aRes" aria-live="polite"></p><button class="go" id="aGo" hidden>Let's go</button></div></div>
 
 <style>
 #info .box{display:grid;gap:12px}#info ul{margin:0;padding-left:20px;display:grid;gap:6px;font-weight:500}
@@ -87,6 +88,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 .pl{display:grid;grid-template-columns:44px minmax(0,1fr) 116px;gap:8px;align-items:center}.pl img{width:44px;height:44px;border-radius:50%;border:4px solid var(--c);background:#fff;padding:3px}
 .pl input{border:2px solid #b9c4da;border-radius:12px;height:44px;padding:0 12px;width:100%;background:#fff;font-size:17px}.pl button{background:#dff0f8}.pl button.off{background:#eceef3}.pl button.me{background:var(--gold)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts label{background:#dff0f8;border-radius:14px;padding:8px 12px;cursor:pointer;line-height:1.2;font-size:17px}.opts label:has(:checked){background:var(--mint);box-shadow:inset 0 0 0 3px var(--green)}
+.time{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,62px);gap:6px;align-items:center}.time label{background:#dff0f8;border-radius:12px;min-height:44px;display:grid;place-items:center;cursor:pointer;position:relative}.time label:has(:checked){background:var(--mint);box-shadow:inset 0 0 0 3px var(--green)}.time input{position:absolute;opacity:0}
 .opts input{position:absolute;opacity:0}.opts small{display:block;font-size:14px;font-weight:500}
 #qLab{display:flex;gap:10px;align-items:center;min-height:40px}#quizOn{width:24px;height:24px;accent-color:var(--green);flex:none}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#dff0f8;border-radius:16px;padding:4px}#tabs button{background:none;font-weight:700}#tabs button.on{background:var(--navy);color:#fff}
@@ -101,14 +103,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 <div id="tabs"><button id="tOne">One device</button><button id="tMany">Many devices</button></div>
 <div id="one" class="stack"><button id="cont" hidden>Carry on with your last game</button><div id="setup" style="display:grid;gap:8px"></div>
 <div class="opts"><label><input type="radio" name="mode" id="mQuick" checked>Quick trip<small>Short waits, start right away</small></label><label><input type="radio" name="mode" id="mClassic">Classic board<small>Longer waits, tougher start</small></label></div>
+<div class="time" role="radiogroup" aria-label="Time to answer"><span>Time to answer</span><label><input type="radio" name="secs" id="s5" value="5" checked>5 s</label><label><input type="radio" name="secs" id="s10" value="10">10 s</label><label><input type="radio" name="secs" id="s20" value="20">20 s</label></div>
 <label id="qLab"><input type="checkbox" id="quizOn">Extra questions at stops for bonus coins</label><button class="go" id="goBtn">Start the tour</button></div>
 <div id="many" class="stack" hidden><p id="oNote" role="alert" hidden></p>
 <div id="door" class="stack"><button id="resume" hidden>Carry on hosting your last game</button><button class="go" id="oMake">Create a game</button><p>Or join a game with its code:</p><form id="joinForm"><input id="oCode" aria-label="Game code" placeholder="TIGER-427" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"><button>Join</button></form><p class="tiny">The device that creates the game must keep it open. Share codes only with people you know. Moves travel scrambled through free public relays, with animal names only.</p></div>
 <div id="oWait" class="stack" hidden><p id="oLook" role="status"></p><button id="oCancel">Cancel</button></div>
 <div id="room" class="stack" hidden><div id="codeRow"><div><span>Game code</span><b id="rCode"></b></div><button id="oShare">Invite players</button></div><div id="seats" class="stack"></div>
 <div class="opts"><label><input type="radio" name="omode" id="oQuick" checked>Quick trip<small>Short waits, start right away</small></label><label><input type="radio" name="omode" id="oClassic">Classic board<small>Longer waits, tougher start</small></label></div>
+<div class="time" role="radiogroup" aria-label="Time to answer"><span>Time to answer</span><label><input type="radio" name="osecs" id="os5" value="5" checked>5 s</label><label><input type="radio" name="osecs" id="os10" value="10">10 s</label><label><input type="radio" name="osecs" id="os20" value="20">20 s</label></div>
 <button class="go" id="oStart">Start the tour</button> <p class="tiny" id="oBack">You can switch apps to send the invite. Come back here afterwards so others can get in.</p><p id="oHold">Waiting for the host to start...</p><p class="tiny" id="oLinks"></p><button id="oLeave">Leave</button></div></div><p class="tiny" style="text-align:center">We count visits without names or cookies.</p></div></div></div>
 
-<script src="mqtt.min.js?v=7"></script><script src="online.js?v=7"></script><script src="count.js?v=7"></script><script src="stops.js?v=7"></script><script src="questions.js?v=7"></script><script src="map.js?v=7"></script><script src="art.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="mqtt.min.js?v=8"></script><script src="online.js?v=8"></script><script src="count.js?v=8"></script><script src="stops.js?v=8"></script><script src="questions.js?v=8"></script><script src="map.js?v=8"></script><script src="art.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body></html>

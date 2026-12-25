@@ -2,7 +2,9 @@
 const $=i=>document.getElementById(i),N=STOPS.length,INK=['#e2703a','#f2c62e','#2a9150','#cf6ea4'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HEROES=[['Tiger','tiger-face','#d8262c'],['Panda','panda','#2457c5'],['Lion','lion','#7a2fa0'],['Penguin','penguin','#e0207a']];
-const LEVELS={1:['Easy',2,.85],2:['Medium',4,.65],3:['Hard',6,.45]},levelFor=n=>Math.ceil(n/2),AN={1:'an easy',2:'a medium',3:'a hard'};
+// name, fewest and most stops for a right answer, how often the computer is right. The exact number stays secret until the answer is in,
+// so nobody can pick a level to land on a stop they like.
+const LEVELS={1:['Easy',1,4,.85],2:['Medium',3,7,.65],3:['Hard',6,10,.45]},stepsFor=v=>LEVELS[v][1]+Math.floor(Math.random()*(LEVELS[v][2]-LEVELS[v][1]+1)),levelFor=n=>Math.ceil(n/2),AN={1:'an easy',2:'a medium',3:'a hard'};
 const WAITPAY=6,QUICKWAIT=3,CONTS=['Asia','Europe','Africa','North America','South America','Oceania'];
 let S=null,sound=true,ac=null,FAST=false;
 
@@ -94,7 +96,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=(a,b='')=>{$('say').textContent=a;$('sub').textContent=b};
 let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)};
 const coins=n=>n+(n===1?' coin':' coins');
-const choices=lv=>{$('pick').innerHTML=lv.map(v=>`<button class="lv${v}" data-v="${v}"><b>${LEVELS[v][0]}</b><span>${lv.length>1?'Go '+LEVELS[v][1]:'question'}</span></button>`).join('')};
+const choices=lv=>{$('pick').innerHTML=lv.map(v=>`<button class="lv${v}" data-v="${v}"><b>${LEVELS[v][0]}</b><span>${lv.length>1?LEVELS[v][1]+' to '+LEVELS[v][2]:'question'}</span></button>`).join('')};
 const isMe=p=>Online.on&&Online.mine(p);
 function hud(){if(!S)return;$('players').innerHTML=S.p.map((p,i)=>`<button data-i="${i}" class="${i===S.t?'on':''}" style="--c:${p.c}" aria-label="${esc(p.name)}, stop ${p.sq}, ${coins(p.coins)}. Open passport"><img src="${url[p.art]}" alt=""><b>${esc(p.name)}${isMe(p)?' (you)':''}</b><span>${Online.on&&Online.seats[p.seat]?.away?'Away':p.done?'Home! No. '+p.done:(p.sq?'<u>Stop </u>'+p.sq:'Not out')+' <i></i> '+p.coins}</span></button>`).join('');dirty=true}
 $('players').onclick=e=>{const b=e.target.closest('button');if(b)passport(S.p[b.dataset.i])};
@@ -117,7 +119,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&iDone&&$('iAlt').hidden)iDon
 const head=i=>{const s=STOPS[i-1];return `<div style="display:flex;gap:14px;align-items:center"><img src="${url[s.pic]}" alt="" width="84" height="84"><div>${s.old?`<p>Old name: ${s.old}</p>`:''}<p>${s.t}</p></div></div>`};
 const about=i=>{if(!iDone)info(`${i}. ${nm(i)}`,head(i)+`<p style="margin-top:10px;font-size:18px;font-weight:800">${outcome(i,S.quick)}</p>`)};
 const passport=p=>{if(iDone)return;info(`${p.name}'s passport`,`<p>${p.seen.length} of ${N} places visited, ${coins(p.coins)}${p.shield?', 1 lucky shield':''}</p><div class="stamps" style="margin-top:10px">${p.seen.map(i=>`<span><img src="${url[STOPS[i-1].flag?'flag:'+STOPS[i-1].flag:STOPS[i-1].pic]}" alt="">${nm(i)}</span>`).join('')||'No stamps yet.'}</div>`)};
-const rules=()=>{if(iDone)return;const q=S?S.quick:$('mQuick').checked;info('How to play',`<ul><li>Follow the white line from Dhaka (1) to Mecca (109). First to finish flies home and wins.</li>${q?'':'<li>Answer a hard question to leave home, then an easy one to get your passport.</li>'}<li>Gold stops give a reward. Red stops are a setback. Blue stops are a trip far ahead.</li><li>On your turn, choose a question. Right answers move you: easy 2 stops, medium 4, hard 6. A wrong answer still moves you 1.</li><li>If a trip or a setback moves you, the place you arrive at does nothing.</li><li>Stuck? Answer the question to get free, or pay ${WAITPAY} coins to leave.${q?` You are also free after ${QUICKWAIT} tries.`:''}</li><li>A lucky shield blocks one setback by itself.</li><li>Tap any stop to read about it. Tap a player to see their passport.</li></ul>`)};
+const rules=()=>{if(iDone)return;const q=S?S.quick:$('mQuick').checked;info('How to play',`<ul><li>Follow the white line from Dhaka (1) to Mecca (109). First to finish flies home and wins.</li>${q?'':'<li>Answer a hard question to leave home, then an easy one to get your passport.</li>'}<li>Gold stops give a reward. Red stops are a setback. Blue stops are a trip far ahead.</li><li>On your turn, choose a question. A right answer moves you a surprise number of stops: easy 1 to 4, medium 3 to 7, hard 6 to 10. You find out how many after you answer.</li><li>Be quick! If you are wrong or time runs out, you stay where you are.</li><li>If a trip or a setback moves you, the place you arrive at does nothing.</li><li>Stuck? Answer the question to get free, or pay ${WAITPAY} coins to leave.${q?` You are also free after ${QUICKWAIT} tries.`:''}</li><li>A lucky shield blocks one setback by itself.</li><li>Tap any stop to read about it. Tap a player to see their passport.</li></ul>`)};
 $('bRules').onclick=rules;
 $('bView').onclick=()=>{if(cam.follow)whole();else{cam.follow=true;viewLabel()}};
 $('bSound').onclick=()=>{sound=!sound;$('bSound').textContent=sound?'Sound on':'Sound off'};
@@ -146,7 +148,7 @@ async function card(s,p,i,blocked){const c=STOPS[i-1],q=s.quick;
     $('qOpts').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const ok=b.textContent===a;for(const x of $('qOpts').children){x.disabled=true;if(x.textContent===a)x.className='ok'}if(!ok)b.className='no';$('qText').textContent=ok?'Yes! You win 2 bonus coins.':`Good try! ${c.name} is ${cont?'part of':'in'} ${a}.`;if(ok){bonus=2;sfx.good()}else sfx.bad()}}
   (blocked||c.kind==='good'||c.kind==='home'?sfx.good:c.kind==='trip'?sfx.trip:sfx.bad)();
   $('card').hidden=false;$('card').firstElementChild.scrollTop=0;if(mine)$('cName').focus();
-  if(p.cpu)await sl(s,3000);else{const d=await decide(s,p,()=>new Promise(r=>{$('cGo').onclick=()=>r({b:bonus})}),()=>({b:0}));p.coins+=d.b||0;if(!mine)await sl(s,1200)}
+  if(p.cpu)await sl(s,3000);else{const d=await decide(s,p,()=>new Promise(r=>{$('cGo').onclick=()=>r({b:bonus});if(!ask)setTimeout(()=>r({b:0}),12000)}),()=>({b:0}));p.coins+=d.b||0;if(!mine)await sl(s,1200)}
   $('card').hidden=true;hud()}
 
 // ---------- rules engine ----------
@@ -158,7 +160,7 @@ async function walk(s,p,n){const d=Math.sign(n),from=p.sq,to=Math.max(1,Math.min
   frame={to,c:p.c,n:0,x:(x0+x1)/2,y:(y0+y1)/2-35,k:Math.max(fitK(),Math.min(nearK(),vw/(x1-x0+190),vh/(y1-y0+260)))};
   say(`${p.name} hops ${d<0?'back ':''}${len} ${len===1?'stop':'stops'}`,`From ${nm(from)} to ${nm(to)}`);
   try{await sl(s,LOOK);
-    for(let k=1;k<=len;k++){const i=d>0?p.sq-1:p.sq-2;await anim(s,HOP,t=>{t=t*t*(3-2*t);p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*30});p.sq+=d;p.at=null;p.hop=0;frame.n=k;sfx.step();hud();$('sub').textContent=`${k}: ${nm(p.sq)}`;await sl(s,REST)}
+    for(let k=1;k<=len;k++){const i=d>0?p.sq-1:p.sq-2;await anim(s,len>5?550:HOP,t=>{t=t*t*(3-2*t);p.at=along(i,d>0?t:1-t);p.hop=Math.sin(t*Math.PI)*30});p.sq+=d;p.at=null;p.hop=0;frame.n=k;sfx.step();hud();$('sub').textContent=`${k}: ${nm(p.sq)}`;await sl(s,len>5?250:REST)}
     await sl(s,500)}finally{if(s===S)frame=null;dirty=true}}
 async function fly(s,p,to,v){const a=STOPS[p.sq-1],b=STOPS[to-1],A=[a.x,a.y],B=[b.x,b.y],d=Math.hypot(A[0]-B[0],A[1]-B[1]);trip={a:A,b:B,c:[(A[0]+B[0])/2,Math.max(30,(A[1]+B[1])/2-d*.28)],v};p.at=A;
   cam.tx=(A[0]+B[0])/2;cam.ty=(A[1]+B[1])/2-d*.07;cam.tk=Math.min(nearK(),Math.max(fitK(),Math.min(vw/(Math.abs(A[0]-B[0])+260),vh/(Math.abs(A[1]-B[1])+d*.2+320))));sfx.trip();
@@ -181,32 +183,40 @@ async function ask(s,p,need,pay){const box=$('pick'),mine=!p.cpu&&Online.mine(p)
   if(mine){choices(need?[need]:[1,2,3]);$('pay').hidden=!pay;$('pay').textContent=`Pay ${WAITPAY} coins to leave`}
   const d=await decide(s,p,async()=>{const act=await new Promise(r=>{box.onclick=e=>{const b=e.target.closest('button');if(b)r(+b.dataset.v)};$('pay').onclick=()=>r('pay')});if(act==='pay')return {act};
       let pool=QUESTIONS.filter(q=>q.v===act&&!s.used.includes(qKey(q)));if(!pool.length)pool=QUESTIONS.filter(q=>q.v===act);const q=pool[Math.floor(Math.random()*pool.length)];return {act:'q',v:act,key:qKey(q),opts:mix([q.a,...mix(q.w).slice(0,act===1?2:3)])}},
-    ()=>{if(pay)return {act:'pay'};const v=need||1+Math.floor(Math.random()*3);return {act:'bot',v,ok:Math.random()<LEVELS[v][2]}});
+    ()=>{if(pay)return {act:'pay'};const v=need||1+Math.floor(Math.random()*3);return {act:'bot',v,ok:Math.random()<LEVELS[v][3],n:stepsFor(v)}});
   box.innerHTML='';$('pay').hidden=true;
   if(d.act==='pay'&&pay)return ['pay'];
   const v=need||d.v||1,q=d.act==='q'&&QUESTIONS.find(x=>qKey(x)===d.key&&x.v===v);
-  if(!q){say(`${p.name} picks ${AN[v]} question`,'Thinking...');await sl(s,1500);say(`${p.name} is ${d.ok?'right!':'wrong'}`,'');(d.ok?sfx.good:sfx.bad)();await sl(s,1100);return [!!d.ok,v]}
+  const steps=n=>n>=LEVELS[v][1]&&n<=LEVELS[v][2]?n:LEVELS[v][1];
+  if(!q){say(`${p.name} picks ${AN[v]} question`,'Thinking...');await sl(s,1500);say(`${p.name} is ${d.ok?'right!':'wrong'}`,'');(d.ok?sfx.good:sfx.bad)();await sl(s,1100);return [!!d.ok,steps(d.n)]}
   if(s.used.includes(d.key)){const ks=QUESTIONS.filter(x=>x.v===v).map(qKey);s.used=s.used.filter(k=>!ks.includes(k))}s.used.push(d.key);
   const src=q.f?url['flag:'+q.f]:q.p?url[q.p]:'';$('aPic').hidden=!src;if(src)$('aPic').src=src;
   $('aLevel').textContent=`${p.name}: ${LEVELS[v][0].toLowerCase()} question`;$('aLevel').className='lv'+v;$('aQ').textContent=q.q;$('aRes').textContent=mine?'':`${p.name} is choosing an answer. What would you say?`;$('aGo').hidden=true;
   $('aOpts').innerHTML=d.opts.map(x=>`<button${mine?'':' disabled'}>${esc(x)}</button>`).join('');$('ask').hidden=false;$('ask').firstElementChild.scrollTop=0;$('aQ').focus();
-  const {a}=await decide(s,p,()=>new Promise(r=>{$('aOpts').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;for(const x of $('aOpts').children)x.disabled=true;r({a:b.textContent})}}),()=>({a:Math.random()<LEVELS[v][2]?q.a:d.opts.find(x=>x!==q.a)}));
-  const ok=a===q.a;for(const x of $('aOpts').children){x.disabled=true;x.className=x.textContent===q.a?'ok':x.textContent===a?'no':''}(ok?sfx.good:sfx.bad)();
-  $('aRes').textContent=(ok?'Correct! ':`The answer is ${q.a}. `)+(need?(ok?'':'Try again next turn.'):mine?(ok?`Move ${LEVELS[v][1]} stops.`:'You still move 1 stop.'):`${p.name} moves ${ok?LEVELS[v][1]+' stops':'1 stop'}.`);
-  if(mine){$('aGo').hidden=false;$('aGo').focus();await new Promise(r=>{$('aGo').onclick=r;if(Online.on)setTimeout(r,15000)})}else await sl(s,2800);
-  if(s!==S)throw STOP;$('ask').hidden=true;return [ok,v]}
+  const stop=clock(s.secs||5,mine);
+  const {a,n}=await decide(s,p,()=>new Promise(r=>{const done=x=>{stop();for(const b of $('aOpts').children)b.disabled=true;r({a:x,n:stepsFor(v)})};stop.end=()=>done('');
+      $('aOpts').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)done(b.textContent)}}),()=>({a:Math.random()<LEVELS[v][3]?q.a:d.opts.find(x=>x!==q.a),n:stepsFor(v)}));
+  stop();const ok=a===q.a,go=steps(n),st=x=>x+(x===1?' stop':' stops');for(const x of $('aOpts').children){x.disabled=true;x.className=x.textContent===q.a?'ok':x.textContent===a?'no':''}(ok?sfx.good:sfx.bad)();
+  $('aRes').textContent=(ok?'Correct! ':(a?'':"Time's up! ")+`The answer is ${q.a}. `)+(need?(ok?'':'Try again next turn.'):ok?`${mine?'You move':p.name+' moves'} ${st(go)}!`:`${mine?'You stay':p.name+' stays'} here.`);
+  if(mine){$('aGo').hidden=false;$('aGo').focus();await new Promise(r=>{$('aGo').onclick=r;setTimeout(r,ok?2500:4000)})}else await sl(s,ok?2200:3000);
+  if(s!==S)throw STOP;$('ask').hidden=true;return [ok,go]}
+// the answer timer. Every screen shows it, but only the player's own device calls time
+function clock(secs,mine){const t0=performance.now();let beepAt=3,id;const f=()=>{},stop=()=>clearInterval(id);stop.end=f;
+  const show=()=>{const left=Math.max(0,secs-(performance.now()-t0)/1000),n=Math.ceil(left);$('aBar').style.width=left/secs*100+'%';$('aSec').textContent=n;$('aTime').className=n<=2?'low':'';if(mine&&n<=beepAt&&n>0){beepAt=n-1;beep([660,0,.06])}if(!left){stop();stop.end()}};
+  show();id=setInterval(show,100);return stop}
 async function turn(s,p){
   if(p.miss){p.miss=0;say(`${p.name} misses this turn`);toast(`${p.name} misses a turn`);hud();return sl(s,1600)}
   let again=true;
   while(again&&!p.done){again=false;cam.follow=true;viewLabel();const w=p.wait,pay=w&&p.coins>=WAITPAY;
     const lock=!p.sq?3:!p.pass?1:w?levelFor(w.n):0,goal=!p.sq?'leave home':!p.pass?'get your passport':w?`leave ${nm(p.sq)}`+(w.left>1?' (two times)':''):'';
     say(p.cpu||!Online.mine(p)?`${p.name}'s turn`:lock?`${p.name}, answer to go!`:`${p.name}, pick a question!`,lock?`Answer ${AN[lock]} question to ${goal}`:`${N-p.sq} stops to Mecca`);
-    const [ok,v]=await ask(s,p,lock,pay);
+    const [ok,n]=await ask(s,p,lock,pay);
     if(ok==='pay'){p.coins-=WAITPAY;p.wait=null;hud();toast(`${p.name} pays ${WAITPAY} coins and is free!`);await sl(s,900);again=true;continue}
     if(!p.sq){if(ok){p.sq=1;stamp(p,1);hud();toast('Hello from Dhaka!');again=true;await sl(s,900)}continue}
     if(!p.pass){if(ok){p.pass=1;hud();toast('You have your passport!');again=true;await sl(s,900)}continue}
     if(w){w.turns++;if(ok)w.left--;if(w.left<1){p.wait=null;toast(`${p.name} is free! Go again`);again=true}else if(s.quick&&w.turns>=QUICKWAIT){p.wait=null;toast('You waited long enough. Free next turn!')}else if(ok)toast('One more to go!');await sl(s,1300);continue}
-    const n=ok?LEVELS[v][1]:1;toast(`${p.name} moves ${n}`);await walk(s,p,n);again=await land(s,p);if(again&&!p.done){toast('Take another turn!');await sl(s,600)}}
+    if(!ok){toast(`${p.name} stays at ${nm(p.sq)}`);await sl(s,700);continue}
+    toast(`${p.name} moves ${n}`);await walk(s,p,n);again=await land(s,p);if(again&&!p.done){toast('Take another turn!');await sl(s,600)}}
 }
 async function play(s){$('start').hidden=true;$('card').hidden=true;$('ask').hidden=true;$('info').hidden=true;iDone=null;$('pick').innerHTML='';$('pay').hidden=true;trip=frame=null;s.p.forEach(p=>{p.at=null;p.hop=0});S=s;$('bNew').textContent=Online.on?(Online.host?'End game':'Leave'):'New game';netBar();hud();cam.follow=true;viewLabel();
   try{for(;;){const p=s.p[s.t];if(!p.done){hud();save();await turn(s,p);await sl(s,350);s.turns++;
@@ -228,7 +238,8 @@ const showWho=()=>who.forEach((v,i)=>{const b=$('w'+i);b.textContent=LAB[v];b.cl
 HEROES.forEach((_,i)=>$('w'+i).onclick=()=>{who[i]=(who[i]+1)%3;showWho()});showWho();
 const home=()=>{S=null;trip=frame=null;$('info').hidden=true;iDone=null;$('iGo').hidden=false;netBar();lobby();$('bNew').textContent='New game';$('resume').hidden=!Online.saved()||Online.on;$('start').hidden=false;$('card').hidden=true;$('ask').hidden=true;$('cont').hidden=!read();$('toast').hidden=true;$('start').scrollTop=0};
 const wake=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
-const make=()=>{const quick=$('mQuick').checked,p=HEROES.map((h,i)=>({name:$('n'+i).value.trim()||h[0],art:h[1],c:h[2],cpu:who[i]===2,on:who[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);return {p,t:0,turns:0,quick,quiz:$('quizOn').checked}};
+const picked=n=>+(document.querySelector(`input[name=${n}]:checked`)?.value||5);
+const make=()=>{const quick=$('mQuick').checked,p=HEROES.map((h,i)=>({name:$('n'+i).value.trim()||h[0],art:h[1],c:h[2],cpu:who[i]===2,on:who[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);return {p,t:0,turns:0,quick,secs:picked('secs'),quiz:$('quizOn').checked}};
 $('goBtn').onclick=()=>{if(!who.some(Boolean))who[0]=1,showWho();wake();tally('started-on-one-device',true);play(make())};
 $('cont').onclick=()=>{const s=read();if(s){s.p.forEach(p=>{p.at=null;p.hop=0});wake();play(s)}};
 
@@ -241,7 +252,7 @@ function lobby(){const inRoom=Online.on&&!!Online.code&&Online.seats.some(Boolea
   $('seats').innerHTML=HEROES.map((h,i)=>{const s=Online.seats[i],me=i===Online.mySeat,H=Online.host;const what=me?'You':!s?'Free seat':s.kind==='cpu'?'Computer':s.away?'Away, can come back':'Player ready';
     const btns=!s?`<button data-a="sit" data-i="${i}">Sit here</button>`+(H?`<button data-a="cpu" data-i="${i}">Add computer</button>`:''):H&&!me?`<button data-a="${s.kind==='cpu'?'cpu':'kick'}" data-i="${i}">Remove</button>`:'';
     return `<div class="seat" style="--c:${h[2]}"><img src="${url[h[1]]}" alt=""><div><b>${h[0]}</b><span>${what}</span></div><div>${btns}</div></div>`}).join('');
-  $('oQuick').checked=Online.quick;$('oClassic').checked=!Online.quick;$('oQuick').disabled=$('oClassic').disabled=!Online.host;
+  $('oQuick').checked=Online.quick;$('oClassic').checked=!Online.quick;$('oQuick').disabled=$('oClassic').disabled=!Online.host;document.querySelectorAll('input[name=osecs]').forEach(x=>{x.checked=+x.value===Online.secs;x.disabled=!Online.host;x.onchange=()=>Online.setSecs(+x.value)});
   const n=Online.seats.filter(Boolean).length;$('oStart').hidden=!Online.host;$('oStart').disabled=n<2;$('oStart').textContent=n<2?'Waiting for one more player':'Start the tour';$('oHold').hidden=Online.host;linkInfo()}
 const linkInfo=()=>{const [n,all]=Online.links(),t=Online.on?`Connected through ${n} of ${all} relays`:'';if($('oLinks').textContent!==t)$('oLinks').textContent=t;$('oLinks').title=Online.relays().map(([u,c])=>(c?'on ':'off ')+u.split('/')[2]).join(', ')};setInterval(()=>{if(!S&&Online.on)linkInfo()},1000);
 $('tOne').onclick=()=>{tab='one';note();lobby()};$('tMany').onclick=()=>{tab='many';lobby()};
@@ -250,11 +261,11 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=7#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
-$('oStart').onclick=()=>{wake();tally('started-on-many-devices',true);const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,quiz:false,used:[]})};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=8#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oStart').onclick=()=>{wake();tally('started-on-many-devices',true);const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,secs:Online.secs,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
 const invited=Online.tidy(location.hash);if(invited){tab='many';$('oCode').value=invited}
 home();if(Online.again())tab='many',lobby();else if(invited){Online.join(invited);history.replaceState(null,'',location.pathname+location.search);lobby()}
-window.worldLudo={state:()=>S,async test(quick,n=2){FAST=true;who=[2,2,2,2].map((v,i)=>i<n?v:0);(quick?$('mQuick'):$('mClassic')).checked=true;const s=make();await play(s);FAST=false;return {turns:s.turns,coins:s.p.map(p=>p.coins),seen:s.p.map(p=>p.seen.length),won:s.p.some(p=>p.done)}}};
+window.worldLudo={state:()=>S,resume:s=>play(s),async test(quick,n=2){FAST=true;who=[2,2,2,2].map((v,i)=>i<n?v:0);(quick?$('mQuick'):$('mClassic')).checked=true;const s=make();await play(s);FAST=false;return {turns:s.turns,coins:s.p.map(p=>p.coins),seen:s.p.map(p=>p.seen.length),won:s.p.some(p=>p.done)}}};
 }

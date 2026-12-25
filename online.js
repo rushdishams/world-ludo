@@ -7,7 +7,7 @@ const Online=(()=>{
 const RELAYS=window.RELAYS||['wss://mqtt.eclipseprojects.io:443/mqtt',['wss://public.cloud.shiftr.io:443',{username:'public',password:'public'}],'wss://test.mosquitto.org:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const ROOM='world-ludo-room',LIVE='world-ludo-live',BEAT=4000,AWAY=15000,BOTAFTER=8000,SLOW=120000;
 const WORDS=['TIGER','PANDA','LION','CAMEL','ZEBRA','KOALA','OTTER','EAGLE','WHALE','LLAMA','HIPPO','GECKO','ROBIN','BISON','MOOSE','SEAL','CRANE','TURTLE','RABBIT','DOLPHIN'];
-const o={on:false,host:false,code:'',seats:[null,null,null,null],quick:true,playing:false,round:0,mySeat:-1,status:'',
+const o={on:false,host:false,code:'',seats:[null,null,null,null],quick:true,secs:5,playing:false,round:0,mySeat:-1,status:'',
   onRoom(){},onStart(){},onEnd(){},onClosed(){},onStatus(){},seq:()=>0};
 let me='',links=new Map(),log=[],waits=new Map(),pend=new Map(),snap=null,beat=null,lock=null;
 let relays=[],key=null,topic='',seen=new Set(),chain=Promise.resolve(),session=0,openedAt=0,lastHost=0,lastK=0,k=0,foundAt=0,joined=false,live=false,wantSync=false,hiddenAt=0;
@@ -19,7 +19,7 @@ const tidy=c=>{const m=String(c).toUpperCase().match(/([A-Z]{3,8})[^A-Z0-9]*(\d{
 const status=t=>{if(t!==o.status){o.status=t;o.onStatus(t)}};
 const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
 // everything that arrives is checked before the rules see it
-const clean=v=>{v=v&&typeof v==='object'?v:{};const r={};if(['pay','q','bot'].includes(v.act))r.act=v.act;if([1,2,3].includes(v.v))r.v=v.v;r.ok=v.ok===true;r.more=v.more===true;r.b=v.b===2?2:0;r.key=str(v.key,200);r.a=str(v.a,80);r.opts=Array.isArray(v.opts)?v.opts.slice(0,4).map(x=>str(x,80)):[];return r};
+const clean=v=>{v=v&&typeof v==='object'?v:{};const r={};if(['pay','q','bot'].includes(v.act))r.act=v.act;if([1,2,3].includes(v.v))r.v=v.v;r.ok=v.ok===true;if(Number.isInteger(v.n)&&v.n>0&&v.n<11)r.n=v.n;r.more=v.more===true;r.b=v.b===2?2:0;r.key=str(v.key,200);r.a=str(v.a,80);r.opts=Array.isArray(v.opts)?v.opts.slice(0,4).map(x=>str(x,80)):[];return r};
 const awake=async()=>{try{if(o.on&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch(e){}};
 
 // ---------- relays ----------
@@ -40,7 +40,7 @@ function take(d,kept){const my=session,K=key;inbox=inbox.then(async()=>{let b;tr
 let clash=false;
 
 // ---------- shared by all devices ----------
-const store=()=>{if(!o.host)return;try{localStorage.setItem(ROOM,JSON.stringify({code:o.code,seats:o.seats,quick:o.quick,playing:o.playing,round:o.round,snap,log,me,at:Date.now()}))}catch(e){}};
+const store=()=>{if(!o.host)return;try{localStorage.setItem(ROOM,JSON.stringify({code:o.code,seats:o.seats,quick:o.quick,secs:o.secs,playing:o.playing,round:o.round,snap,log,me,at:Date.now()}))}catch(e){}};
 const forget=()=>{try{localStorage.removeItem(ROOM)}catch(e){}};
 const put=(n,v)=>{if(log[n]!==undefined)return;log[n]=clean(v);pend.delete(n);const w=waits.get(n);waits.delete(n);if(o.host){post({t:'in',round:o.round,n,v:log[n]});store()}if(w)w(log[n])};
 o.mine=p=>!o.on||p.seat===o.mySeat;
@@ -51,7 +51,7 @@ o.watch=(n,p,bot)=>{const round=o.round,t0=Date.now();let gone=0;const t=setInte
 o.snapshot=s=>{if(o.host){snap=JSON.parse(JSON.stringify(s));store()}};
 
 // ---------- host ----------
-const room=keep=>{const m={t:'room',seats:o.seats.map(s=>s&&{kind:s.kind,id:s.id,away:!!s.away}),quick:o.quick,playing:o.playing,round:o.round,len:log.length,k:k=Math.max(k+1,Date.now())};if(keep)post(m,'',true);post(m)};
+const room=keep=>{const m={t:'room',seats:o.seats.map(s=>s&&{kind:s.kind,id:s.id,away:!!s.away}),quick:o.quick,secs:o.secs,playing:o.playing,round:o.round,len:log.length,k:k=Math.max(k+1,Date.now())};if(keep)post(m,'',true);post(m)};
 const tell=()=>{o.mySeat=o.seats.findIndex(s=>s&&s.id===me);store();room(true);o.onRoom()};
 const start=()=>({t:'start',round:o.round,snap,log:log.slice(snap.seq||0)});
 const seatFor=id=>{let i=o.seats.findIndex(s=>s&&s.id===id);if(i>=0)return i;const away=()=>o.seats.findIndex(s=>s&&s.kind==='human'&&s.away&&s.id!==me);
@@ -71,16 +71,17 @@ const hostBeat=()=>{clearInterval(beat);let was=null;beat=setInterval(()=>{let c
 const ready=ms=>new Promise(r=>{const t0=Date.now(),t=setInterval(()=>{if(up().length||Date.now()-t0>ms){clearInterval(t);r(up().length>0)}},100)});
 const begin=async host=>{session++;const my=session;o.on=true;o.host=host;token();seen=new Set();await keys(o.code);if(my!==session)return false;connect();return true};
 const NONET='Could not reach the game relays. Check your internet and try again.';
-o.create=async()=>{o.leave();for(let tries=0;tries<4;tries++){o.code=newCode();o.playing=false;o.round=0;o.quick=true;o.seats=[{kind:'human',id:token()},null,null,null];clash=false;
+o.create=async()=>{o.leave();for(let tries=0;tries<4;tries++){o.code=newCode();o.playing=false;o.round=0;o.quick=true;o.secs=5;o.seats=[{kind:'human',id:token()},null,null,null];clash=false;
     // listen first, in case someone else is already using this code
     await begin(true);const quiet=session;if(!await ready(12000)){o.leave();throw new Error(NONET)}await new Promise(r=>setTimeout(r,900));if(quiet!==session)return;if(!clash)break}
   hostBeat();ses.set(LIVE,'host');tell();awake()};
 o.saved=()=>{try{const r=JSON.parse(localStorage.getItem(ROOM));return r&&r.code&&Date.now()-r.at<864e5?r:null}catch(e){return null}};
-o.resume=async()=>{const r=o.saved();if(!r)return;o.leave(true);Object.assign(o,{code:r.code,seats:r.seats,quick:r.quick,playing:r.playing&&!!r.snap,round:r.round});snap=r.snap;log=r.log||[];me=r.me;o.seats.forEach(s=>{if(s&&s.kind==='human')s.away=s.id!==me});
+o.resume=async()=>{const r=o.saved();if(!r)return;o.leave(true);Object.assign(o,{code:r.code,seats:r.seats,quick:r.quick,secs:r.secs||5,playing:r.playing&&!!r.snap,round:r.round});snap=r.snap;log=r.log||[];me=r.me;o.seats.forEach(s=>{if(s&&s.kind==='human')s.away=s.id!==me});
   o.on=o.host=true;await begin(true);hostBeat();ses.set(LIVE,'host');tell();awake();if(o.playing)o.onStart(JSON.parse(JSON.stringify(snap)))};
 o.cpu=i=>{const s=o.seats[i];if(!o.host||o.playing||s&&s.kind==='human')return;o.seats[i]=s?null:{kind:'cpu'};tell()};
 o.kick=i=>{const s=o.seats[i];if(!o.host||!s||s.id===me)return;links.delete(s.id);o.seats[i]=null;post({t:'no',why:'The host removed you from the game.'},s.id);tell()};
 o.sit=i=>{if(o.playing||o.seats[i])return;if(o.host){o.seats=o.seats.map(s=>s&&s.id===me?null:s);o.seats[i]={kind:'human',id:me};tell()}else post({t:'seat',i})};
+o.setSecs=n=>{if(o.host&&[5,10,20].includes(n)){o.secs=n;tell()}};
 o.setQuick=q=>{if(o.host){o.quick=q;tell()}};
 o.start=s=>{o.playing=true;o.round++;log=[];waits.clear();s.seq=0;snap=JSON.parse(JSON.stringify(s));post(start());tell();awake();o.onStart(s)};
 o.toLobby=()=>{o.playing=live=false;snap=null;log=[];waits.clear();pend.clear();if(o.host)tell();o.onEnd()};
@@ -93,7 +94,7 @@ function fromHost(m,kept){
   if(m.t==='gone')return kept&&!joined?0:fail('The host closed the game.');
   if(!kept)lastHost=Date.now();foundAt=foundAt||Date.now();
   if(m.t==='room'&&Array.isArray(m.seats)&&m.k>=lastK){lastK=m.k;const mine=m.seats.findIndex(s=>s&&s.id===me);if(mine<0){if(!kept)hello();return}
-    joined=true;o.seats=[0,1,2,3].map(i=>{const s=m.seats[i];return s?{kind:s.kind==='cpu'?'cpu':'human',away:!!s.away}:null});o.quick=!!m.quick;o.mySeat=mine;if(!kept)status('');
+    joined=true;o.seats=[0,1,2,3].map(i=>{const s=m.seats[i];return s?{kind:s.kind==='cpu'?'cpu':'human',away:!!s.away}:null});o.quick=!!m.quick;o.secs=[5,10,20].includes(m.secs)?m.secs:5;o.mySeat=mine;if(!kept)status('');
     if(!m.playing){if(live)return o.toLobby();o.playing=false}
     else if(!live||m.round!==o.round){o.playing=true;wantSync=true;post({t:'sync'})}
     else for(let n=0;n<m.len;n++)if(log[n]===undefined&&n>=base){post({t:'need',round:o.round,n});break}

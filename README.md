@@ -1,6 +1,6 @@
 # World Ludo
 
-A geography quiz board game for kids. Travel 109 stops around the world, from Dhaka to Mecca. Pick an easy, medium or hard question: a right answer moves you 2, 4 or 6 stops. Almost every stop gives a reward or a setback.
+A geography quiz board game for kids. Travel 109 stops around the world, from Dhaka to Mecca. Pick an easy, medium or hard question: a right answer moves you a surprise number of stops (1 to 4, 3 to 7 or 6 to 10). You have 5 seconds to answer, or 10 or 20 if you choose. Almost every stop gives a reward or a setback.
 
 Inspired by a printed Bangla world-travel ludo board. The map and artwork here are newly made.
 
