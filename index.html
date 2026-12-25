@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
 <style>
 /* Palette taken from the printed board: sea, country inks, red frame, navy lettering. One look in both themes. */
-:root{color-scheme:light;--sea:#7fc4e3;--navy:#1f2466;--red:#b8322a;--gold:#f4c623;--green:#1c8748;--paper:#fffdf4;--mint:#c4ead0;--rose:#ffd9d2}
+:root{color-scheme:light;--sea:#cde8f5;--navy:#1f2466;--red:#b8322a;--gold:#f4c623;--green:#1c8748;--paper:#fffdf4;--mint:#c4ead0;--rose:#ffd9d2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--sea);color:var(--navy);font:600 16px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden}
@@ -81,7 +81,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 <div class="sheet" id="info" hidden><div class="box" role="dialog" aria-labelledby="iHead"><h2 id="iHead" tabindex="-1"></h2><div id="iBody"></div><button class="go" id="iGo">Close</button><button id="iAlt" hidden></button></div></div>
 
 <style>
-#start{background:linear-gradient(#7fc4e300 15%,#7fc4e3 62%);align-content:end}
+#start{background:linear-gradient(#cde8f500 15%,#cde8f5 62%);align-content:end}
 #start h1{font-size:clamp(52px,16vw,92px);line-height:.85;font-weight:800;text-align:center;color:var(--navy);paint-order:stroke;-webkit-text-stroke:12px #fff;text-shadow:0 7px 0 #1f246655}
 #start .in{width:min(100%,560px);display:grid;gap:12px}
 #start .box{display:grid;gap:10px;animation:none}
@@ -113,6 +113,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 <div class="time" role="radiogroup" aria-label="Time to answer"><span>Time to answer</span><label><input type="radio" name="osecs" id="os5" value="5" checked>5 s</label><label><input type="radio" name="osecs" id="os10" value="10">10 s</label><label><input type="radio" name="osecs" id="os20" value="20">20 s</label></div>
 <button class="go" id="oStart">Start the tour</button> <p class="tiny" id="oBack">You can switch apps to send the invite. Come back here afterwards so others can get in.</p><p id="oHold">Waiting for the host to start...</p><p class="tiny" id="oLinks"></p><button id="oLeave">Leave</button></div></div><p class="tiny" style="text-align:center">We count visits without names or cookies.</p></div></div></div>
 
-<script src="mqtt.min.js?v=9"></script><script src="online.js?v=9"></script><script src="count.js?v=9"></script><script src="stops.js?v=9"></script><script src="questions.js?v=9"></script><script src="map.js?v=9"></script><script src="art.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<script src="mqtt.min.js?v=10"></script><script src="online.js?v=10"></script><script src="count.js?v=10"></script><script src="stops.js?v=10"></script><script src="questions.js?v=10"></script><script src="map.js?v=10"></script><script src="art.js?v=10"></script>
+<script src="game.js?v=10"></script>
 </body></html>

@@ -1,5 +1,5 @@
 {
-const $=i=>document.getElementById(i),N=STOPS.length,INK=['#e2703a','#f2c62e','#2a9150','#cf6ea4'];
+const $=i=>document.getElementById(i),N=STOPS.length,INK=['#f7c9ad','#faeab0','#b9dfc0','#efc8df'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HEROES=[['Tiger','tiger-face','#d8262c'],['Panda','panda','#2457c5'],['Lion','lion','#7a2fa0'],['Penguin','penguin','#e0207a']];
 // name, fewest and most stops for a right answer, how often the computer is right. The exact number stays secret until the answer is in,
@@ -32,7 +32,7 @@ const text=(t,x,y,px,fill,stroke,w)=>{g.font=`700 ${px}px "Baloo 2","Trebuchet M
 const pic=(k,x,y,s,h=s)=>{if(img[k])g.drawImage(img[k],x-s/2,y-h/2,s,h)};
 const pos=p=>p.at||[STOPS[Math.max(0,p.sq-1)].x,STOPS[Math.max(0,p.sq-1)].y];
 function draw(){
-  const {x,y,k}=cam;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#7fc4e3';g.fillRect(0,0,vw,vh);
+  const {x,y,k}=cam;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#cde8f5';g.fillRect(0,0,vw,vh);
   g.setTransform(dpr*k,0,0,dpr*k,dpr*(vw/2-x*k),dpr*(vh/2-y*k));
   const L=x-vw/2/k-160,R=x+vw/2/k+160,T=y-vh/2/k-160,B=y+vh/2/k+160,see=(a,b)=>a>L&&a<R&&b>T&&b<B;
   // printed frame with flags
@@ -40,9 +40,9 @@ function draw(){
   let n=0;const fl=(a,b)=>{if(see(a,b)){pic('flag:'+flagsRow[n%flagsRow.length],a,b,88,66);g.strokeStyle='#1f2466';g.lineWidth=2;g.strokeRect(a-44,b-33,88,66)}n++};
   for(let a=-M+60;a<MAPW+M;a+=(MAPW+2*M-120)/29)fl(a,-M+50),fl(a,MAPH+M-50);
   for(let i=1;i<16;i++){const b=-M+50+i*(MAPH+2*M-100)/16;fl(-M+60,b);fl(MAPW+M-60,b)}
-  g.fillStyle='#b8322a';g.fillRect(-34,-34,MAPW+68,MAPH+68);g.fillStyle='#fff';g.fillRect(-18,-18,MAPW+36,MAPH+36);g.fillStyle='#1f2466';g.fillRect(-10,-10,MAPW+20,MAPH+20);g.fillStyle='#7fc4e3';g.fillRect(0,0,MAPW,MAPH);
+  g.fillStyle='#b8322a';g.fillRect(-34,-34,MAPW+68,MAPH+68);g.fillStyle='#fff';g.fillRect(-18,-18,MAPW+36,MAPH+36);g.fillStyle='#1f2466';g.fillRect(-10,-10,MAPW+20,MAPH+20);g.fillStyle='#cde8f5';g.fillRect(0,0,MAPW,MAPH);
   g.save();g.beginPath();g.rect(0,0,MAPW,MAPH);g.clip();
-  g.lineJoin='round';shapes.forEach((p,i)=>{g.fillStyle=INK[i];g.fill(p);g.strokeStyle='#4a3a4a';g.lineWidth=1.4;g.stroke(p)});
+  g.lineJoin='round';shapes.forEach((p,i)=>{g.fillStyle=INK[i];g.fill(p);g.strokeStyle='#8f86a0';g.lineWidth=1.4;g.stroke(p)});
   g.restore();
   for(const [t,a,b] of CONTINENTS)text(t,a,b,62,'#1f2466aa','#ffffffaa',9);
   for(const [p,a,b,s] of PICTURES)if(see(a,b))pic(p,a,b,s);
@@ -261,7 +261,7 @@ $('joinForm').onsubmit=e=>{e.preventDefault();wake();note();Online.join($('oCode
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)Online[b.dataset.a](+b.dataset.i)};
 $('oQuick').onchange=$('oClassic').onchange=()=>Online.setQuick($('oQuick').checked);
 $('oLeave').onclick=()=>{Online.leave();lobby()};$('oCancel').onclick=()=>{Online.leave();lobby()};
-$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=9#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
+$('oShare').onclick=async()=>{const u=location.origin+location.pathname+'?v=10#'+Online.code,b=$('oShare');try{if(navigator.share)return await navigator.share({title:'World Ludo',text:`Play World Ludo with me! Code: ${Online.code}`,url:u});await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(e){if(e.name==='AbortError')return;b.textContent='Tell them the code above'}setTimeout(()=>b.textContent='Invite players',2500)};
 $('oStart').onclick=()=>{wake();tally('started-on-many-devices',true);const quick=Online.quick,p=HEROES.map((h,i)=>({name:h[0],art:h[1],c:h[2],seat:i,cpu:Online.seats[i]?.kind==='cpu',on:!!Online.seats[i],sq:quick?1:0,pass:quick?1:0,coins:5,miss:0,shield:0,wait:null,seen:quick?[1]:[],asked:[],done:0})).filter(q=>q.on);Online.start({p,t:0,turns:0,quick,secs:Online.secs,quiz:false,used:[]})};
 $('resume').onclick=async()=>{wake();tab='many';$('resume').textContent='Opening your game...';try{await Online.resume()}catch(e){note(e.message);lobby()}$('resume').textContent='Carry on hosting your last game'};
 Online.seq=()=>S?.seq||0;Online.onRoom=()=>{if(S)hud();else lobby()};Online.onStatus=()=>{netBar();if(!S)lobby()};Online.onStart=s=>{note();play(s)};Online.onEnd=()=>{tab='many';home()};Online.onClosed=t=>{tab='many';home();note(t)};
